@@ -49,6 +49,12 @@
           ${font-awesome}/svgs/{brands/{github,facebook,keybase,linkedin,stack-overflow,matrix},solid/{key,code,copy,check}}.svg \
           fa-svgs/
       '';
+
+      armorGpgKey = ''
+        rm -rf gpg-asc
+        mkdir -p gpg-asc
+        sq packet armor static/46FC889EBC38100E51E83245F3EA503B360FBD40.pgp > gpg-asc/46FC889EBC38100E51E83245F3EA503B360FBD40.asc
+      '';
     in
     {
       packages = forEachSystem (
@@ -63,12 +69,14 @@
             nativeBuildInputs = [
               pkgs.zola
               pkgs.cacert
+              pkgs.sequoia-sq
             ];
             SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
 
             buildPhase = ''
               ${copyTheme}
               ${copyIcons}
+              ${armorGpgKey}
               zola build
               rm public/{,images/}portrait.jpg
               rmdir public/images
@@ -125,6 +133,7 @@
             buildInputs = pre-commit-check.enabledPackages;
             packages = [
               pkgs.zola
+              pkgs.sequoia-sq
               flint.packages.${system}.default
             ];
             shellHook = ''
@@ -136,6 +145,9 @@
               if [[ ! -f fa-svgs/.source-path ]] || [[ "$(cat fa-svgs/.source-path)" != "$(echo -e "${font-awesome}")" ]]; then
                 ${copyIcons}
                 echo -e "${font-awesome}" > fa-svgs/.source-path
+              fi
+              if [[ ! -f gpg-asc/46FC889EBC38100E51E83245F3EA503B360FBD40.asc ]] || [[ static/46FC889EBC38100E51E83245F3EA503B360FBD40.pgp -nt gpg-asc/46FC889EBC38100E51E83245F3EA503B360FBD40.asc ]]; then
+                ${armorGpgKey}
               fi
               echo "Zola dev shell loaded. Run 'zola serve' to start."
             '';
